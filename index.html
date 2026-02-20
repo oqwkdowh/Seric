@@ -1,0 +1,1583 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Seric Inventario — Software que simplemente funciona</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link
+    href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500&display=swap"
+    rel="stylesheet">
+  <style>
+    /* ─── Reset & Base ─────────────────────────────────── */
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --bg: #080c12;
+      --bg2: #0d1321;
+      --card: #111827;
+      --accent: #6c63ff;
+      --accent2: #4e9eff;
+      --gold: #f0c040;
+      --text: #dde3f0;
+      --muted: rgba(180, 192, 220, 0.45);
+      --border: rgba(108, 99, 255, 0.15);
+      --radius: 14px;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'DM Sans', system-ui, sans-serif;
+      font-size: 16px;
+      line-height: 1.65;
+      overflow-x: hidden;
+      cursor: none;
+    }
+
+    /* ─── Custom cursor ──────────────────────────────── */
+    .cursor {
+      position: fixed;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--accent);
+      pointer-events: none;
+      z-index: 9999;
+      transform: translate(-50%, -50%);
+      transition: transform 0.08s, width 0.2s, height 0.2s, opacity 0.2s;
+      mix-blend-mode: screen;
+    }
+
+    .cursor-ring {
+      position: fixed;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 1px solid rgba(108, 99, 255, 0.5);
+      pointer-events: none;
+      z-index: 9998;
+      transform: translate(-50%, -50%);
+      transition: transform 0.18s ease, width 0.3s, height 0.3s, opacity 0.3s;
+    }
+
+    body:hover .cursor {
+      opacity: 1;
+    }
+
+    /* ─── Canvas bg ─────────────────────────────────── */
+    #bg-canvas {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* ─── Noise grain ────────────────────────────────── */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.035'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 1;
+      opacity: 0.7;
+    }
+
+    /* ─── Sections base ──────────────────────────────── */
+    section {
+      position: relative;
+      z-index: 2;
+    }
+
+    /* ─── NAV ────────────────────────────────────────── */
+    nav {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 100;
+      padding: 0 5vw;
+      height: 64px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(8, 12, 18, 0.7);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid rgba(108, 99, 255, 0.1);
+      transition: background 0.3s;
+    }
+
+    .nav-logo {
+      font-family: 'DM Serif Display', serif;
+      font-size: 20px;
+      color: var(--text);
+      text-decoration: none;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .nav-logo .dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      box-shadow: 0 0 12px var(--accent);
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 32px;
+      list-style: none;
+    }
+
+    .nav-links a {
+      font-size: 13px;
+      font-weight: 400;
+      letter-spacing: 0.5px;
+      color: var(--muted);
+      text-decoration: none;
+      transition: color 0.2s;
+    }
+
+    .nav-links a:hover {
+      color: var(--text);
+    }
+
+    .nav-cta {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+
+    /* ─── Buttons ────────────────────────────────────── */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 22px;
+      border-radius: 99px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 13px;
+      font-weight: 500;
+      text-decoration: none;
+      border: none;
+      cursor: none;
+      transition: transform 0.2s, box-shadow 0.2s, filter 0.2s;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .btn::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: rgba(255, 255, 255, 0);
+      transition: background 0.2s;
+    }
+
+    .btn:hover::after {
+      background: rgba(255, 255, 255, 0.07);
+    }
+
+    .btn:hover {
+      transform: translateY(-2px);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent) 0%, var(--accent2) 100%);
+      color: #fff;
+      box-shadow: 0 4px 20px rgba(108, 99, 255, 0.35);
+    }
+
+    .btn-primary:hover {
+      box-shadow: 0 8px 32px rgba(108, 99, 255, 0.5);
+    }
+
+    .btn-patreon {
+      background: #FF424D;
+      color: #fff;
+      box-shadow: 0 4px 16px rgba(255, 66, 77, 0.3);
+    }
+
+    .btn-patreon:hover {
+      box-shadow: 0 8px 28px rgba(255, 66, 77, 0.5);
+    }
+
+    .btn-outline {
+      background: transparent;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .btn-outline:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .btn-lg {
+      padding: 15px 36px;
+      font-size: 15px;
+      border-radius: 99px;
+    }
+
+    .btn svg {
+      width: 16px;
+      height: 16px;
+      fill: currentColor;
+      flex-shrink: 0;
+    }
+
+    /* ─── HERO ───────────────────────────────────────── */
+    .hero {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      padding: 120px 5vw 80px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero-glow {
+      position: absolute;
+      width: 800px;
+      height: 800px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(108, 99, 255, 0.12) 0%, transparent 65%);
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      animation: heroGlow 6s ease-in-out infinite;
+    }
+
+    @keyframes heroGlow {
+
+      0%,
+      100% {
+        transform: translate(-50%, -50%) scale(1);
+        opacity: 1;
+      }
+
+      50% {
+        transform: translate(-50%, -50%) scale(1.15);
+        opacity: 0.6;
+      }
+    }
+
+    .hero-grid {
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(108, 99, 255, 0.05) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(108, 99, 255, 0.05) 1px, transparent 1px);
+      background-size: 60px 60px;
+      mask-image: radial-gradient(ellipse 80% 70% at 50% 50%, black 30%, transparent 80%);
+      pointer-events: none;
+    }
+
+    .hero-content {
+      max-width: 720px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 99px;
+      background: rgba(108, 99, 255, 0.1);
+      border: 1px solid rgba(108, 99, 255, 0.25);
+      font-size: 12px;
+      font-weight: 500;
+      color: rgba(150, 140, 255, 0.9);
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      margin-bottom: 28px;
+      opacity: 0;
+      transform: translateY(16px);
+      animation: riseIn 0.6s ease forwards 0.1s;
+    }
+
+    .hero-badge .pulse {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 8px var(--accent);
+      animation: blink 2s ease-in-out infinite;
+    }
+
+    @keyframes blink {
+
+      0%,
+      100% {
+        opacity: 1
+      }
+
+      50% {
+        opacity: 0.3
+      }
+    }
+
+    .hero-title {
+      font-family: 'DM Serif Display', serif;
+      font-size: clamp(46px, 7vw, 88px);
+      line-height: 1.05;
+      font-weight: 400;
+      color: var(--text);
+      margin-bottom: 24px;
+      opacity: 0;
+      transform: translateY(24px);
+      animation: riseIn 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards 0.25s;
+    }
+
+    .hero-title em {
+      font-style: italic;
+      background: linear-gradient(120deg, var(--accent), var(--accent2) 60%, var(--gold));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .hero-sub {
+      font-size: 18px;
+      font-weight: 300;
+      color: var(--muted);
+      max-width: 520px;
+      line-height: 1.7;
+      margin-bottom: 40px;
+      opacity: 0;
+      transform: translateY(16px);
+      animation: riseIn 0.7s ease forwards 0.45s;
+    }
+
+    .hero-actions {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      opacity: 0;
+      transform: translateY(16px);
+      animation: riseIn 0.7s ease forwards 0.65s;
+    }
+
+    .hero-visual {
+      position: absolute;
+      right: 3vw;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 1;
+      pointer-events: none;
+      opacity: 0;
+      animation: floatIn 1s ease forwards 0.9s;
+    }
+
+    @keyframes floatIn {
+      from {
+        opacity: 0;
+        transform: translateY(-40%) scale(0.95);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(-50%) scale(1);
+      }
+    }
+
+    /* Fake app window mockup */
+    .mockup {
+      width: 440px;
+      background: #0d1321;
+      border-radius: 14px;
+      border: 1px solid rgba(108, 99, 255, 0.2);
+      box-shadow:
+        0 0 0 1px rgba(108, 99, 255, 0.08),
+        0 40px 120px rgba(0, 0, 0, 0.7),
+        0 0 80px rgba(108, 99, 255, 0.08);
+      overflow: hidden;
+      animation: float 5s ease-in-out infinite 1.5s;
+    }
+
+    @keyframes float {
+
+      0%,
+      100% {
+        transform: translateY(0);
+      }
+
+      50% {
+        transform: translateY(-12px);
+      }
+    }
+
+    .mockup-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 16px;
+      background: #0a101a;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+    }
+
+    .mockup-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+    }
+
+    .mockup-dot:nth-child(1) {
+      background: #ff5f57;
+    }
+
+    .mockup-dot:nth-child(2) {
+      background: #febc2e;
+    }
+
+    .mockup-dot:nth-child(3) {
+      background: #28c840;
+    }
+
+    .mockup-title {
+      font-size: 11px;
+      color: var(--muted);
+      margin-left: auto;
+      letter-spacing: 1px;
+    }
+
+    .mockup-body {
+      padding: 20px;
+    }
+
+    .mockup-header {
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 4px;
+    }
+
+    .mockup-sub {
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 20px;
+      letter-spacing: 0.5px;
+    }
+
+    .mockup-stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .mockup-stat {
+      background: rgba(108, 99, 255, 0.08);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+    }
+
+    .mockup-stat-num {
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--accent2);
+    }
+
+    .mockup-stat-lbl {
+      font-size: 9px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-top: 2px;
+    }
+
+    .mockup-row {
+      display: flex;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+      gap: 12px;
+      font-size: 12px;
+    }
+
+    .mockup-code {
+      color: var(--accent);
+      font-size: 11px;
+      width: 60px;
+      flex-shrink: 0;
+    }
+
+    .mockup-name {
+      flex: 1;
+      color: var(--text);
+    }
+
+    .mockup-qty {
+      background: rgba(108, 99, 255, 0.15);
+      color: var(--accent);
+      border-radius: 99px;
+      padding: 2px 8px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .mockup-price {
+      color: var(--muted);
+    }
+
+    /* scrollbar on mockup */
+    .mockup-scroll {
+      max-height: 160px;
+      overflow: hidden;
+    }
+
+    /* ─── Scroll Reveal Visible State ────────────────── */
+    .slogan-box,
+    .section-label,
+    .section-title,
+    .section-intro,
+    .download-title,
+    .download-sub,
+    .download-actions,
+    .dl-info {
+      transition: opacity 0.7s ease, transform 0.7s ease;
+    }
+
+    .reveal.visible,
+    .feat-card.visible,
+    .principle.visible,
+    .tag-chip.visible,
+    .slogan-box.visible,
+    .section-label.visible,
+    .section-title.visible,
+    .section-intro.visible,
+    .download-title.visible,
+    .download-sub.visible,
+    .download-actions.visible,
+    .dl-info.visible {
+      opacity: 1;
+      transform: translate(0, 0) scale(1);
+    }
+
+    /* ─── FEATURES / VALUE ───────────────────────────── */
+    .features {
+      padding: 120px 5vw;
+    }
+
+    .section-label {
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 4px;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 16px;
+      opacity: 0;
+    }
+
+    .section-title {
+      font-family: 'DM Serif Display', serif;
+      font-size: clamp(32px, 5vw, 56px);
+      font-weight: 400;
+      line-height: 1.1;
+      color: var(--text);
+      margin-bottom: 20px;
+      opacity: 0;
+    }
+
+    .section-title em {
+      font-style: italic;
+      color: var(--muted);
+    }
+
+    .section-intro {
+      font-size: 17px;
+      font-weight: 300;
+      color: var(--muted);
+      max-width: 520px;
+      margin-bottom: 72px;
+      line-height: 1.7;
+      opacity: 0;
+    }
+
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 24px;
+    }
+
+    .feat-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 32px;
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.3s, box-shadow 0.3s, border-color 0.3s;
+      opacity: 0;
+      transform: translateY(30px);
+    }
+
+    .feat-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--accent), transparent);
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+
+    .feat-card:hover {
+      transform: translateY(-6px);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(108, 99, 255, 0.2);
+      border-color: rgba(108, 99, 255, 0.3);
+    }
+
+    .feat-card:hover::before {
+      opacity: 1;
+    }
+
+    .feat-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      background: rgba(108, 99, 255, 0.1);
+      border: 1px solid rgba(108, 99, 255, 0.2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 20px;
+    }
+
+    .feat-icon svg {
+      width: 22px;
+      height: 22px;
+      stroke: var(--accent);
+      fill: none;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .feat-title {
+      font-size: 16px;
+      font-weight: 500;
+      color: var(--text);
+      margin-bottom: 8px;
+    }
+
+    .feat-text {
+      font-size: 14px;
+      color: var(--muted);
+      line-height: 1.65;
+    }
+
+    /* ─── PHILOSOPHY ─────────────────────────────────── */
+    .philosophy {
+      padding: 100px 5vw;
+      background: linear-gradient(180deg, transparent 0%, rgba(108, 99, 255, 0.04) 50%, transparent 100%);
+    }
+
+    .philosophy-inner {
+      max-width: 960px;
+      margin: 0 auto;
+    }
+
+    .principles {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 2px;
+      margin-top: 64px;
+    }
+
+    .principle {
+      background: var(--card);
+      border: 1px solid var(--border);
+      padding: 40px 32px;
+      position: relative;
+      opacity: 0;
+      transform: translateY(20px);
+    }
+
+    .principle:first-child {
+      border-radius: var(--radius) 0 0 var(--radius);
+    }
+
+    .principle:last-child {
+      border-radius: 0 var(--radius) var(--radius) 0;
+    }
+
+    .principle-num {
+      font-family: 'DM Serif Display', serif;
+      font-size: 64px;
+      font-style: italic;
+      color: rgba(108, 99, 255, 0.1);
+      line-height: 1;
+      position: absolute;
+      top: 20px;
+      right: 24px;
+    }
+
+    .principle-title {
+      font-size: 18px;
+      font-weight: 500;
+      color: var(--text);
+      margin-bottom: 12px;
+    }
+
+    .principle-text {
+      font-size: 14px;
+      color: var(--muted);
+      line-height: 1.65;
+    }
+
+    /* ─── AUDIENCE ───────────────────────────────────── */
+    .audience {
+      padding: 100px 5vw;
+    }
+
+    .audience-inner {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 80px;
+      align-items: center;
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+
+    .audience-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 40px;
+    }
+
+    .tag-chip {
+      padding: 10px 20px;
+      border-radius: 99px;
+      background: rgba(78, 158, 255, 0.07);
+      border: 1px solid rgba(78, 158, 255, 0.18);
+      font-size: 14px;
+      color: var(--accent2);
+      font-weight: 400;
+      transition: background 0.2s, transform 0.2s;
+      opacity: 0;
+      transform: scale(0.9);
+    }
+
+    .tag-chip:hover {
+      background: rgba(78, 158, 255, 0.14);
+      transform: scale(1.04);
+    }
+
+    .slogan-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 48px;
+      position: relative;
+      overflow: hidden;
+      opacity: 0;
+      transform: translateX(40px);
+    }
+
+    .slogan-box::before {
+      content: '';
+      position: absolute;
+      top: -80px;
+      right: -80px;
+      width: 200px;
+      height: 200px;
+      background: radial-gradient(circle, rgba(108, 99, 255, 0.15), transparent 70%);
+      pointer-events: none;
+    }
+
+    .slogan-box blockquote {
+      font-family: 'DM Serif Display', serif;
+      font-size: 28px;
+      font-style: italic;
+      line-height: 1.35;
+      color: var(--text);
+      position: relative;
+      z-index: 1;
+    }
+
+    .slogan-box blockquote::before {
+      content: '"';
+      font-size: 96px;
+      color: rgba(108, 99, 255, 0.15);
+      line-height: 0.5;
+      display: block;
+      margin-bottom: 16px;
+    }
+
+    .slogan-attr {
+      margin-top: 20px;
+      font-size: 12px;
+      color: var(--muted);
+      letter-spacing: 2px;
+      text-transform: uppercase;
+    }
+
+    /* ─── DOWNLOAD CTA ───────────────────────────────── */
+    .download-section {
+      padding: 120px 5vw;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .download-section::before {
+      content: '';
+      position: absolute;
+      width: 600px;
+      height: 600px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(108, 99, 255, 0.1) 0%, transparent 65%);
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+    }
+
+    .download-inner {
+      position: relative;
+      z-index: 2;
+      max-width: 640px;
+      margin: 0 auto;
+    }
+
+    .download-title {
+      font-family: 'DM Serif Display', serif;
+      font-size: clamp(36px, 5vw, 60px);
+      line-height: 1.1;
+      margin-bottom: 16px;
+      opacity: 0;
+    }
+
+    .download-title em {
+      font-style: italic;
+      background: linear-gradient(120deg, var(--accent), var(--accent2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .download-sub {
+      font-size: 16px;
+      color: var(--muted);
+      margin-bottom: 48px;
+      font-weight: 300;
+      opacity: 0;
+    }
+
+    .download-actions {
+      display: flex;
+      justify-content: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      opacity: 0;
+    }
+
+    .dl-info {
+      display: flex;
+      justify-content: center;
+      gap: 32px;
+      margin-top: 32px;
+      opacity: 0;
+    }
+
+    .dl-info-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .dl-info-item svg {
+      width: 14px;
+      height: 14px;
+      stroke: var(--accent);
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    /* ─── PATREON SECTION ────────────────────────────── */
+    .patreon-section {
+      padding: 80px 5vw;
+      background: rgba(255, 66, 77, 0.03);
+      border-top: 1px solid rgba(255, 66, 77, 0.1);
+      border-bottom: 1px solid rgba(255, 66, 77, 0.1);
+    }
+
+    .patreon-inner {
+      max-width: 900px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 60px;
+      align-items: center;
+    }
+
+    .patreon-text .label {
+      font-size: 11px;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: #FF424D;
+      margin-bottom: 12px;
+    }
+
+    .patreon-text h3 {
+      font-family: 'DM Serif Display', serif;
+      font-size: 32px;
+      font-weight: 400;
+      margin-bottom: 12px;
+      line-height: 1.2;
+    }
+
+    .patreon-text p {
+      font-size: 15px;
+      color: var(--muted);
+      line-height: 1.65;
+      font-weight: 300;
+    }
+
+    .patreon-cta {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .patreon-note {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    /* ─── FOOTER ─────────────────────────────────────── */
+    footer {
+      padding: 48px 5vw 32px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 16px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .footer-brand {
+      font-family: 'DM Serif Display', serif;
+      font-size: 16px;
+      color: var(--muted);
+    }
+
+    .footer-brand span {
+      color: var(--accent);
+    }
+
+    .footer-links {
+      display: flex;
+      gap: 24px;
+      list-style: none;
+    }
+
+    .footer-links a {
+      font-size: 12px;
+      color: var(--muted);
+      text-decoration: none;
+      transition: color 0.2s;
+    }
+
+    .footer-links a:hover {
+      color: var(--text);
+    }
+
+    .footer-copy {
+      font-size: 12px;
+      color: rgba(150, 160, 180, 0.35);
+    }
+
+    /* ─── Scroll reveal ──────────────────────────────── */
+    .reveal {
+      opacity: 0;
+      transform: translateY(30px);
+      transition: opacity 0.7s ease, transform 0.7s ease;
+    }
+
+    /* ─── Animations ─────────────────────────────────── */
+    @keyframes riseIn {
+      from {
+        opacity: 0;
+        transform: translateY(20px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* ─── Responsive ─────────────────────────────────── */
+    @media (max-width: 900px) {
+      .hero-visual {
+        display: none;
+      }
+
+      .hero {
+        padding-top: 100px;
+      }
+
+      .principles {
+        grid-template-columns: 1fr;
+        gap: 2px;
+      }
+
+      .principle:first-child {
+        border-radius: var(--radius) var(--radius) 0 0;
+      }
+
+      .principle:last-child {
+        border-radius: 0 0 var(--radius) var(--radius);
+      }
+
+      .audience-inner {
+        grid-template-columns: 1fr;
+        gap: 48px;
+      }
+
+      .patreon-inner {
+        grid-template-columns: 1fr;
+        text-align: center;
+      }
+
+      .patreon-cta {
+        align-items: center;
+      }
+
+      .nav-links {
+        display: none;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- Canvas bg particles -->
+  <canvas id="bg-canvas"></canvas>
+
+  <!-- Custom cursor -->
+  <div class="cursor" id="cursor"></div>
+  <div class="cursor-ring" id="cursor-ring"></div>
+
+  <!-- ── NAV ──────────────────────────────────────── -->
+  <nav>
+    <a href="#" class="nav-logo">
+      <span class="dot"></span>
+      Seric
+    </a>
+    <ul class="nav-links">
+      <li><a href="#features">Características</a></li>
+      <li><a href="#filosofia">Filosofía</a></li>
+      <li><a href="#descargar">Descargar</a></li>
+    </ul>
+    <div class="nav-cta">
+      <a href="https://patreon.com" target="_blank" class="btn btn-patreon" style="font-size:12px; padding:8px 16px;">
+        <svg viewBox="0 0 24 24">
+          <path
+            d="M14.82 2.41C18.78 2.41 22 5.65 22 9.62C22 13.58 18.78 16.8 14.82 16.8C10.85 16.8 7.61 13.58 7.61 9.62C7.61 5.65 10.85 2.41 14.82 2.41M2 21.6H5.5V2.41H2V21.6Z" />
+        </svg>
+        Apoyar
+      </a>
+      <a href="#descargar" class="btn btn-primary" style="font-size:12px; padding:8px 16px;">
+        <svg viewBox="0 0 24 24">
+          <path d="M12 16L7 11M12 16L17 11M12 16V4M4 20H20" stroke="white" fill="none" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        Descargar
+      </a>
+    </div>
+  </nav>
+
+  <!-- ── HERO ──────────────────────────────────────── -->
+  <section class="hero" id="inicio">
+    <div class="hero-glow"></div>
+    <div class="hero-grid"></div>
+
+    <div class="hero-content">
+      <div class="hero-badge">
+        <span class="pulse"></span>
+        ZeroFriction · Línea de software
+      </div>
+      <h1 class="hero-title">
+        Inventario simple.<br>
+        <em>Decisiones claras.</em>
+      </h1>
+      <p class="hero-sub">
+        Seric Inventario es la herramienta que tu negocio necesita para tener control total del stock sin
+        configuraciones complejas, sin la nube, sin fricción.
+      </p>
+      <div class="hero-actions">
+        <a href="#descargar" class="btn btn-primary btn-lg">
+          <svg viewBox="0 0 24 24">
+            <path d="M12 16L7 11M12 16L17 11M12 16V4M4 20H20" stroke="white" fill="none" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          Descargar gratis
+        </a>
+        <a href="#features" class="btn btn-outline btn-lg">Ver características</a>
+      </div>
+    </div>
+
+    <!-- Mockup de la app -->
+    <div class="hero-visual">
+      <div class="mockup" id="parallax-mockup">
+        <div class="mockup-bar">
+          <div class="mockup-dot"></div>
+          <div class="mockup-dot"></div>
+          <div class="mockup-dot"></div>
+          <span class="mockup-title">Inventario — Seric</span>
+        </div>
+        <div class="mockup-body">
+          <div class="mockup-header">Inventario</div>
+          <div class="mockup-sub">INVENTARIO 2026</div>
+          <div class="mockup-stats">
+            <div class="mockup-stat">
+              <div class="mockup-stat-num" id="counter1">0</div>
+              <div class="mockup-stat-lbl">Productos</div>
+            </div>
+            <div class="mockup-stat">
+              <div class="mockup-stat-num" id="counter2">0</div>
+              <div class="mockup-stat-lbl">Unidades</div>
+            </div>
+            <div class="mockup-stat">
+              <div class="mockup-stat-num" style="font-size:13px" id="counter3">$0</div>
+              <div class="mockup-stat-lbl">Valor</div>
+            </div>
+          </div>
+          <div class="mockup-scroll">
+            <div class="mockup-row"><span class="mockup-code">SKU-001</span><span class="mockup-name">Camiseta
+                color rojo</span><span class="mockup-qty">3</span></div>
+            <div class="mockup-row"><span class="mockup-code">SKU-002</span><span class="mockup-name">Zapatos ZZ
+                Marca</span><span class="mockup-qty">1</span></div>
+            <div class="mockup-row"><span class="mockup-code">SKU-003</span><span class="mockup-name">Gorra azul
+                con blanco</span><span class="mockup-qty">1</span></div>
+            <div class="mockup-row"><span class="mockup-code">SKU-004</span><span class="mockup-name">Corbata a rayas
+                rojas</span><span class="mockup-qty">4</span></div>
+            <div class="mockup-row"><span class="mockup-code">SKU-005</span><span class="mockup-name">Set medias
+                4pcs</span><span class="mockup-qty">3</span></div>
+            <div class="mockup-row"><span class="mockup-code">SKU-006</span><span class="mockup-name">Sudadera 3
+                Plus</span><span class="mockup-qty">2</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── FEATURES ──────────────────────────────────── -->
+  <section class="features" id="features">
+    <div class="section-label reveal">Características principales</div>
+    <h2 class="section-title reveal">Todo lo que necesitas.<br><em>Nada de lo que no.</em></h2>
+    <p class="section-intro reveal">Sin módulos ocultos, sin configuraciones técnicas. Seric hace exactamente lo que
+      promete desde el primer momento.</p>
+
+    <div class="features-grid">
+      <!-- Feat 1 -->
+      <div class="feat-card">
+        <div class="feat-icon">
+          <svg viewBox="0 0 24 24">
+            <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" />
+          </svg>
+        </div>
+        <div class="feat-title">Gestión intuitiva de productos</div>
+        <div class="feat-text">Registra, edita y organiza tus productos en segundos. Sin formularios interminables ni
+          campos obligatorios innecesarios.</div>
+      </div>
+      <!-- Feat 2 -->
+      <div class="feat-card">
+        <div class="feat-icon">
+          <svg viewBox="0 0 24 24">
+            <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
+          </svg>
+        </div>
+        <div class="feat-title">Control de stock en tiempo real</div>
+        <div class="feat-text">Visualiza cantidades, alertas de stock bajo y movimientos de inventario en una interfaz
+          clara y directa.</div>
+      </div>
+      <!-- Feat 3 -->
+      <div class="feat-card">
+        <div class="feat-icon">
+          <svg viewBox="0 0 24 24">
+            <rect x="2" y="3" width="20" height="14" rx="2" />
+            <path d="M8 21h8M12 17v4" />
+          </svg>
+        </div>
+        <div class="feat-title">Funciona offline, siempre</div>
+        <div class="feat-text">Base de datos local. Sin dependencias en la nube, sin suscripciones. Tus datos son tuyos
+          y están en tu máquina.</div>
+      </div>
+      <!-- Feat 4 -->
+      <div class="feat-card">
+        <div class="feat-icon">
+          <svg viewBox="0 0 24 24">
+            <path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z" />
+            <polyline points="13 2 13 9 20 9" />
+          </svg>
+        </div>
+        <div class="feat-title">Persistencia automática</div>
+        <div class="feat-text">No hay botón de guardar. Cada cambio se persiste de inmediato. Tu inventario siempre está
+          actualizado.</div>
+      </div>
+      <!-- Feat 5 -->
+      <div class="feat-card">
+        <div class="feat-icon">
+          <svg viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="10" />
+            <polyline points="12 6 12 12 16 14" />
+          </svg>
+        </div>
+        <div class="feat-title">Instalación en un minuto</div>
+        <div class="feat-text">Descargas, instalas, abres. Sin configuraciones de servidor, sin cuentas, sin correos de
+          verificación.</div>
+      </div>
+      <!-- Feat 6 -->
+      <div class="feat-card">
+        <div class="feat-icon">
+          <svg viewBox="0 0 24 24">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+          </svg>
+        </div>
+        <div class="feat-title">Ligero y eficiente</div>
+        <div class="feat-text">Optimizado para entornos reales. Funciona en equipos modestos sin consumir recursos
+          innecesarios.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── PHILOSOPHY ────────────────────────────────── -->
+  <section class="philosophy" id="filosofia">
+    <div class="philosophy-inner">
+      <div class="section-label reveal">Filosofía ZeroFriction</div>
+      <h2 class="section-title reveal" style="max-width:600px;">Construido bajo<br><em>tres principios.</em></h2>
+      <p class="section-intro reveal">Cada decisión de diseño en Seric está guiada por la misma pregunta: ¿esto le quita
+        fricción al usuario, o se la añade?</p>
+
+      <div class="principles">
+        <div class="principle reveal">
+          <div class="principle-num">1</div>
+          <div class="principle-title">Simplicidad estructural</div>
+          <div class="principle-text">Cada función tiene un propósito claro. No hay opciones duplicadas ni
+            configuraciones técnicas que confundan al usuario.</div>
+        </div>
+        <div class="principle reveal" style="transition-delay:0.1s">
+          <div class="principle-num">2</div>
+          <div class="principle-title">Rendimiento ligero</div>
+          <div class="principle-text">Funciona sin requerir hardware moderno. Optimizado para entornos reales, no
+            ideales.</div>
+        </div>
+        <div class="principle reveal" style="transition-delay:0.2s">
+          <div class="principle-num">3</div>
+          <div class="principle-title">Experiencia elegante</div>
+          <div class="principle-text">Interfaz oscura minimalista. Animaciones sutiles. Diseño limpio que prioriza
+            claridad sobre cantidad.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── AUDIENCE ───────────────────────────────────── -->
+  <section class="audience">
+    <div class="audience-inner">
+      <div>
+        <div class="section-label reveal">¿Para quién es Seric?</div>
+        <h2 class="section-title reveal">Para quien necesita<br><em>orden inmediato.</em></h2>
+        <p class="section-intro reveal" style="margin-bottom:0">Seric no está diseñado para grandes corporaciones. Está
+          pensado para quien necesita control sin curva de aprendizaje.</p>
+        <div class="audience-tags">
+          <span class="tag-chip">Tiendas pequeñas</span>
+          <span class="tag-chip">Emprendedores</span>
+          <span class="tag-chip">Negocios locales</span>
+          <span class="tag-chip">Ferreterías</span>
+          <span class="tag-chip">Distribuidoras</span>
+          <span class="tag-chip">Almacenes</span>
+        </div>
+      </div>
+      <div class="slogan-box">
+        <blockquote>
+          Control real para negocios reales.
+        </blockquote>
+        <div class="slogan-attr">— Línea ZeroFriction</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── PATREON ────────────────────────────────────── -->
+  <section class="patreon-section">
+    <div class="patreon-inner">
+      <div class="patreon-text reveal">
+        <div class="label">Apoyá el proyecto</div>
+        <h3>Seric es gratis.<br>Pero tu apoyo importa.</h3>
+        <p>Seric se desarrolla de forma independiente. Si la app te resulta útil, podés apoyar su desarrollo en Patreon
+          y ayudar a mantener el proyecto vivo y en crecimiento. Cada contribución hace posible nuevas versiones.</p>
+      </div>
+      <div class="patreon-cta reveal" style="transition-delay:0.15s">
+        <a href="https://patreon.com" target="_blank" class="btn btn-patreon btn-lg">
+          <svg viewBox="0 0 24 24" style="width:18px;height:18px">
+            <path
+              d="M14.82 2.41C18.78 2.41 22 5.65 22 9.62C22 13.58 18.78 16.8 14.82 16.8C10.85 16.8 7.61 13.58 7.61 9.62C7.61 5.65 10.85 2.41 14.82 2.41M2 21.6H5.5V2.41H2V21.6Z" />
+          </svg>
+          Apoyar en Patreon
+        </a>
+        <span class="patreon-note">Cualquier monto ayuda 🙌</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── DOWNLOAD CTA ───────────────────────────────── -->
+  <section class="download-section" id="descargar">
+    <div class="download-inner">
+      <h2 class="download-title reveal">
+        Instalar. Abrir.<br><em>Usar.</em>
+      </h2>
+      <p class="download-sub reveal">
+        Sin cuentas obligatorias. Sin dependencias en la nube. Sin procesos innecesarios. Solo abrís y está listo.
+      </p>
+      <div class="download-actions reveal">
+        <a href="#" class="btn btn-primary btn-lg">
+          <svg viewBox="0 0 24 24">
+            <path d="M12 16L7 11M12 16L17 11M12 16V4M4 20H20" stroke="white" fill="none" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          Descargar para Windows
+        </a>
+      </div>
+      <div class="dl-info reveal" style="transition-delay:0.15s">
+        <div class="dl-info-item">
+          <svg viewBox="0 0 24 24">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+          </svg>
+          100% local y seguro
+        </div>
+        <div class="dl-info-item">
+          <svg viewBox="0 0 24 24">
+            <polyline points="20 6 9 17 4 12" />
+          </svg>
+          Gratis para usar
+        </div>
+        <div class="dl-info-item">
+          <svg viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="10" />
+            <polyline points="12 6 12 12 16 14" />
+          </svg>
+          Listo en un minuto
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── FOOTER ─────────────────────────────────────── -->
+  <footer>
+    <div class="footer-brand">Seric <span>·</span> ZeroFriction</div>
+    <ul class="footer-links">
+      <li><a href="#features">Características</a></li>
+      <li><a href="#filosofia">Filosofía</a></li>
+      <li><a href="https://patreon.com" target="_blank">Patreon</a></li>
+    </ul>
+    <div class="footer-copy">© 2026 Seric. Software que simplemente funciona.</div>
+  </footer>
+
+  <script>
+    /* ── Custom cursor ───────────────────────────────── */
+    const cursor = document.getElementById('cursor');
+    const cursorRing = document.getElementById('cursor-ring');
+    let mx = 0, my = 0, rx = 0, ry = 0;
+
+    document.addEventListener('mousemove', e => {
+      mx = e.clientX; my = e.clientY;
+      cursor.style.left = mx + 'px';
+      cursor.style.top = my + 'px';
+    });
+
+    function animRing() {
+      rx += (mx - rx) * 0.12;
+      ry += (my - ry) * 0.12;
+      cursorRing.style.left = rx + 'px';
+      cursorRing.style.top = ry + 'px';
+      requestAnimationFrame(animRing);
+    }
+    animRing();
+
+    document.querySelectorAll('a, button, .feat-card, .btn').forEach(el => {
+      el.addEventListener('mouseenter', () => {
+        cursor.style.width = '18px'; cursor.style.height = '18px';
+        cursorRing.style.width = '52px'; cursorRing.style.height = '52px';
+        cursorRing.style.borderColor = 'rgba(108,99,255,0.8)';
+      });
+      el.addEventListener('mouseleave', () => {
+        cursor.style.width = '10px'; cursor.style.height = '10px';
+        cursorRing.style.width = '36px'; cursorRing.style.height = '36px';
+        cursorRing.style.borderColor = 'rgba(108,99,255,0.5)';
+      });
+    });
+
+    /* ── Canvas particles ────────────────────────────── */
+    const canvas = document.getElementById('bg-canvas');
+    const ctx = canvas.getContext('2d');
+    let W, H, particles = [];
+
+    function resize() {
+      W = canvas.width = window.innerWidth;
+      H = canvas.height = window.innerHeight;
+    }
+    resize();
+    window.addEventListener('resize', resize);
+
+    class Particle {
+      constructor() { this.reset(); }
+      reset() {
+        this.x = Math.random() * W;
+        this.y = Math.random() * H;
+        this.vx = (Math.random() - 0.5) * 0.3;
+        this.vy = (Math.random() - 0.5) * 0.3;
+        this.r = Math.random() * 1.5 + 0.3;
+        this.a = Math.random() * 0.35 + 0.05;
+        this.life = Math.random() * 300 + 100;
+        this.age = 0;
+      }
+      update() {
+        this.x += this.vx;
+        this.y += this.vy;
+        this.age++;
+        if (this.age > this.life || this.x < 0 || this.x > W || this.y < 0 || this.y > H) this.reset();
+      }
+      draw() {
+        const fade = Math.sin((this.age / this.life) * Math.PI);
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(108,99,255,${this.a * fade})`;
+        ctx.fill();
+      }
+    }
+
+    for (let i = 0; i < 80; i++) particles.push(new Particle());
+
+    function drawParticles() {
+      ctx.clearRect(0, 0, W, H);
+      // Draw connections
+      for (let i = 0; i < particles.length; i++) {
+        for (let j = i + 1; j < particles.length; j++) {
+          const dx = particles[i].x - particles[j].x;
+          const dy = particles[i].y - particles[j].y;
+          const d = Math.sqrt(dx * dx + dy * dy);
+          if (d < 100) {
+            ctx.beginPath();
+            ctx.moveTo(particles[i].x, particles[i].y);
+            ctx.lineTo(particles[j].x, particles[j].y);
+            ctx.strokeStyle = `rgba(108,99,255,${(1 - d / 100) * 0.06})`;
+            ctx.lineWidth = 0.5;
+            ctx.stroke();
+          }
+        }
+        particles[i].update();
+        particles[i].draw();
+      }
+      requestAnimationFrame(drawParticles);
+    }
+    drawParticles();
+
+    /* ── Parallax ────────────────────────────────────── */
+    const parallaxEl = document.getElementById('parallax-mockup');
+    if (parallaxEl) {
+      window.addEventListener('scroll', () => {
+        const scrolled = window.scrollY;
+        parallaxEl.style.transform = `translateY(${scrolled * 0.12}px)`;
+      });
+    }
+
+    window.addEventListener('mousemove', e => {
+      if (!parallaxEl) return;
+      const cx = window.innerWidth / 2;
+      const cy = window.innerHeight / 2;
+      const dx = (e.clientX - cx) / cx;
+      const dy = (e.clientY - cy) / cy;
+      parallaxEl.style.transform = `perspective(1000px) rotateY(${dx * 6}deg) rotateX(${-dy * 4}deg) translateY(${window.scrollY * 0.12}px)`;
+    });
+
+    /* ── Counters ────────────────────────────────────── */
+    function animateCounter(el, target, prefix = '', duration = 1800) {
+      let start = null;
+      function step(ts) {
+        if (!start) start = ts;
+        const p = Math.min((ts - start) / duration, 1);
+        const e = 1 - Math.pow(1 - p, 3);
+        const val = Math.round(e * target);
+        el.textContent = prefix + val.toLocaleString('es-AR');
+        if (p < 1) requestAnimationFrame(step);
+      }
+      requestAnimationFrame(step);
+    }
+
+    const observed = new IntersectionObserver(entries => {
+      entries.forEach(e => {
+        if (e.isIntersecting) {
+          animateCounter(document.getElementById('counter1'), 91);
+          animateCounter(document.getElementById('counter2'), 186);
+          animateCounter(document.getElementById('counter3'), 36692, '$');
+          observed.disconnect();
+        }
+      });
+    }, { threshold: 0.3 });
+
+    const heroSection = document.querySelector('.hero-visual');
+    if (heroSection) observed.observe(heroSection);
+
+    /* ── Scroll reveal ───────────────────────────────── */
+    const revealObserver = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('visible');
+        }
+      });
+    }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
+
+    document.querySelectorAll('.reveal, .feat-card, .principle, .tag-chip, .slogan-box, .section-label, .section-title, .section-intro, .download-title, .download-sub, .download-actions, .dl-info').forEach(el => {
+      revealObserver.observe(el);
+    });
+
+    /* ── Tag chips stagger ───────────────────────────── */
+    document.querySelectorAll('.tag-chip').forEach((chip, i) => {
+      chip.style.transitionDelay = `${i * 0.07}s`;
+      chip.style.transition = 'opacity 0.5s ease, transform 0.5s ease, background 0.2s, transform 0.2s';
+    });
+
+    /* ── Feat cards stagger ──────────────────────────── */
+    document.querySelectorAll('.feat-card').forEach((card, i) => {
+      card.style.transitionDelay = `${i * 0.08}s`;
+      card.style.transition = `opacity 0.6s ease ${i * 0.08}s, transform 0.6s ease ${i * 0.08}s, box-shadow 0.3s, border-color 0.3s`;
+    });
+  </script>
+</body>
+
+</html>
